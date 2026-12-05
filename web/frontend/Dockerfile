@@ -1,4 +1,4 @@
-FROM nginx:1.27-alpine
+FROM nginx:1.30-alpine
 
 # O modelo vira /etc/nginx/conf.d/default.conf na subida (substituindo ${HTTPS_PORT})
 COPY default.conf.template /etc/nginx/templates/default.conf.template
