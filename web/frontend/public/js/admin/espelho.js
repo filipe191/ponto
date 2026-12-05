@@ -313,6 +313,44 @@ $('manual').addEventListener('submit', async (e) => {
   } catch (err) { $('manError').textContent = err.message; }
 });
 
+// ---------- Vários dias de uma vez ----------
+
+// Linhas "DD/MM[/AAAA] HH:MM HH:MM ..." viram horários ISO; sem ano, vale `ano`
+function parseLote(texto, ano) {
+  const horarios = [];
+  texto.split('\n').forEach((linha, i) => {
+    const erro = (msg) => { throw new Error(`Linha ${i + 1}: ${msg}`); };
+    if (!linha.trim()) return;
+    const m = linha.trim().match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?\s+(.+)$/);
+    if (!m) erro('escreva a data e os horários, ex.: 23/11 07:11 11:59');
+    const [dia, mes, a] = [+m[1], +m[2], +(m[3] || ano)];
+    for (const h of m[4].split(/\s+/)) {
+      const t = h.match(/^([01]?\d|2[0-3]):([0-5]\d)$/);
+      if (!t) erro(`horário inválido: ${h}`);
+      const dt = new Date(a, mes - 1, dia, +t[1], +t[2]);
+      if (dt.getDate() !== dia || dt.getMonth() !== mes - 1) erro(`data inválida: ${m[1]}/${m[2]}`);
+      horarios.push(dt.toISOString());
+    }
+  });
+  if (!horarios.length) throw new Error('Escreva pelo menos uma linha com a data e os horários');
+  return horarios;
+}
+
+$('lote').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  $('loteError').textContent = '';
+  try {
+    const ts = parseLote($('loteTexto').value, +$('repMonth').value.slice(0, 4));
+    const { count } = await api('/punches/lote', {
+      method: 'POST',
+      body: JSON.stringify({ employee_id: $('repEmp').value, ts, note: $('loteNote').value }),
+    });
+    $('loteTexto').value = '';
+    toast(count === 1 ? '1 batida lançada' : `${count} batidas lançadas`);
+    loadReport();
+  } catch (err) { $('loteError').textContent = err.message; }
+});
+
 export async function downloadFile(url, errorEl, fallbackName) {
   const res = await fetch(url).catch(() => null);
   if (res?.status === 401) return toLogin();

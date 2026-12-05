@@ -133,6 +133,7 @@
 .toolbar .grow { flex: 1 1 220px; }
 .field-inline { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 0.9rem; }
 .input-num { width: 84px; }
+textarea.input { display: block; width: 100%; height: auto; margin: 10px 0 8px; padding: 8px 12px; resize: vertical; font-variant-numeric: tabular-nums; }
 .privacy-link { overflow-wrap: anywhere; }
 
 /* ---------- Tabelas em cartões no celular ---------- */

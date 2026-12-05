@@ -36,6 +36,19 @@ class ManualPunchCreate(BaseModel):
     note: str | None = None
 
 
+class ManualPunchBatch(BaseModel):
+    """Vários horários lançados de uma vez; entrada ou saída é decidida no servidor."""
+
+    employee_id: int
+    ts: list[datetime] = Field(min_length=1, max_length=500)
+    note: str | None = None
+
+
+class BatchResult(BaseModel):
+    ok: bool = True
+    count: int
+
+
 class PunchUpdate(BaseModel):
     ts: datetime | None = None
     type: PunchType | None = None

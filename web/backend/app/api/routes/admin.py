@@ -28,7 +28,7 @@ from app.schemas.admin import (
 from app.schemas.absence import AbsenceIn, AbsenceOut
 from app.schemas.common import OkResponse
 from app.schemas.employee import EmployeeCreate, EmployeeCreated, EmployeeOut, EmployeeUpdate
-from app.schemas.punch import ManualPunchCreate, PunchChangeOut, PunchUpdate
+from app.schemas.punch import BatchResult, ManualPunchBatch, ManualPunchCreate, PunchChangeOut, PunchUpdate
 from app.schemas.report import MonthReport, SummaryRow
 from app.services.absence_service import AbsenceService
 from app.services.audit import PIN_BLOCKED, AuditLog
@@ -126,6 +126,11 @@ def delete_absence(absence_id: int, db: DbSession, t: CompanyAdmin):
 def create_manual_punch(body: ManualPunchCreate, db: DbSession, t: CompanyAdmin):
     PunchService(db, t.company_id).add_manual(body, t.user)
     return OkResponse()
+
+
+@router.post("/punches/lote", response_model=BatchResult, status_code=201)
+def create_punch_batch(body: ManualPunchBatch, db: DbSession, t: CompanyAdmin):
+    return BatchResult(count=PunchService(db, t.company_id).add_batch(body, t.user))
 
 
 @router.patch("/punches/{punch_id}", response_model=OkResponse)

@@ -45,6 +45,25 @@ test.describe('admin da empresa', () => {
     await expect(page.locator('#absList')).toContainText('Atestado médico');
   });
 
+  test('lança vários dias de uma vez', async ({ page, erros }, info) => {
+    test.skip(info.project.name !== 'computador', 'as batidas só podem ser lançadas uma vez');
+    await page.goto('/admin#espelho');
+    await page.selectOption('#repEmp', { label: d.FUNCIONARIO });
+    await page.fill('#repMonth', '2026-03');
+    await page.dispatchEvent('#repMonth', 'change');
+
+    await page.fill('#loteTexto', '31/02 08:00');
+    await page.fill('#loteNote', 'Comprovantes');
+    await page.click('#lote button[type="submit"]');
+    await expect(page.locator('#loteError')).toContainText('Linha 1');
+
+    await page.fill('#loteTexto', '02/03 08:00 12:00\n\n03/03 08:05 12:10');
+    await page.click('#lote button[type="submit"]');
+    await expect(page.locator('#toast')).toHaveText('4 batidas lançadas');
+    await expect(page.locator('#report')).toContainText('08:05');
+    await expect(page.locator('#loteTexto')).toHaveValue('');
+  });
+
   test('aprova a solicitação feita pelo app', async ({ page, erros }, info) => {
     test.skip(info.project.name !== 'computador', 'há uma solicitação só');
     await page.goto('/admin#inicio');
@@ -66,6 +85,7 @@ test.describe('admin só de consulta', () => {
     await expect(page.locator('[data-act="edit"]').first()).toBeHidden();
     await page.goto('/admin#espelho');
     await expect(page.locator('#manual')).toBeHidden();
+    await expect(page.locator('#lote')).toBeHidden();
     await expect(page.locator('#absForm')).toBeHidden();
   });
 });

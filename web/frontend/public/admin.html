@@ -172,6 +172,17 @@
       <p class="form-error" id="manError" role="alert"></p>
       <div id="history"></div>
 
+      <h3 class="subhead write" id="loteTitle">Lançar vários</h3>
+      <p class="hint write">Uma linha por dia, com a data e os horários: <code>23/11 07:11 11:59 13:19 17:31</code>. Sem o ano, vale o do mês escolhido acima. Entrada ou saída é decidida pelas batidas do dia, como no relógio. Se algum horário não puder ser lançado, nada é gravado.</p>
+      <form class="write" id="lote" aria-labelledby="loteTitle">
+        <textarea class="input" id="loteTexto" rows="5" required aria-label="Dias e horários" placeholder="23/11 07:11 11:59 13:19 17:31" autocomplete="off" spellcheck="false"></textarea>
+        <div class="toolbar">
+          <input class="input grow" type="text" id="loteNote" placeholder="Motivo (obrigatório)" required aria-label="Motivo do lançamento">
+          <button class="btn btn-primary" type="submit">Lançar</button>
+        </div>
+      </form>
+      <p class="form-error" id="loteError" role="alert"></p>
+
       <h3 class="subhead" id="absTitle">Ausências</h3>
       <p class="hint write">Atestado, férias, licença e faltas abonadas (CLT art. 473) contam como jornada cumprida; a folga do banco não é falta, mas a jornada sai do banco de horas. Para abonar só parte do dia (ex.: consulta), informe as horas. Não escreva o diagnóstico (CID): guarde o atestado em papel.</p>
       <form class="toolbar write" id="absForm" aria-labelledby="absTitle">

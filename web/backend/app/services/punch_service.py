@@ -9,7 +9,14 @@ from app.models import Punch, PunchAction, PunchChange, PunchSource, PunchType
 from app.repositories.calendar_repository import ClosureRepository
 from app.repositories.employee_repository import EmployeeRepository
 from app.repositories.punch_repository import PunchRepository
-from app.schemas.punch import ManualPunchCreate, PunchChangeOut, PunchResult, PunchUpdate, TodayPunch
+from app.schemas.punch import (
+    ManualPunchBatch,
+    ManualPunchCreate,
+    PunchChangeOut,
+    PunchResult,
+    PunchUpdate,
+    TodayPunch,
+)
 from app.services.rules import RuleBook, load_rules
 from app.services.shifts import pair_shifts
 from app.utils.dates import day_bounds, month_of, now_local, to_local, with_tz
@@ -57,12 +64,7 @@ class PunchService:
                 f"{employee.name}, seu ponto já foi registrado às {to_local(near.ts, self.rules.tz):%H:%M}. "
                 "Aguarde um minuto para bater de novo."
             )
-        # Entrada aberta que ainda pode ser fechada (a jornada máxima é a da regra de cada dia)
-        last = self.punches.last_before(employee.id, since=ts - self.rules.longest_shift, before=ts)
-        if last and ts - last.ts > self.rules.max_shift_at(last.ts):
-            last = None
-        kind = PunchType.SAIDA if last and last.type == PunchType.ENTRADA else PunchType.ENTRADA
-
+        kind = self._next_type(employee.id, ts)
         punch = self.punches.add(Punch(employee_id=employee.id, ts=ts, type=kind, offline=offline_ts is not None))
         self.db.commit()
         return PunchResult(
@@ -75,6 +77,13 @@ class PunchService:
             today=self.today(employee.id),
             pin_short=employee.pin_short,
         )
+
+    def _next_type(self, employee_id: int, ts: datetime) -> PunchType:
+        """Saída se houver uma entrada aberta que ainda pode ser fechada (jornada máxima da regra de cada dia)."""
+        last = self.punches.last_before(employee_id, since=ts - self.rules.longest_shift, before=ts)
+        if last and ts - last.ts > self.rules.max_shift_at(last.ts):
+            last = None
+        return PunchType.SAIDA if last and last.type == PunchType.ENTRADA else PunchType.ENTRADA
 
     def today(self, employee_id: int) -> list[TodayPunch]:
         """Jornadas de hoje do funcionário, incluindo a que começou ontem e ainda está aberta ou fechou hoje."""
@@ -113,6 +122,24 @@ class PunchService:
         self._log(punch, user, PunchAction.CRIADA, note=note)
         self._done()
         return punch
+
+    def add_batch(self, data: ManualPunchBatch, user: str) -> int:
+        """Lança vários horários de uma vez, do mais antigo ao mais novo; um erro recusa o lote inteiro."""
+        # Confere a empresa antes de olhar as batidas: o erro de horário repetido não pode vazar de outra empresa
+        if not self.employees.get(data.employee_id):
+            raise BadRequest("Funcionário inválido")
+        batch = PunchService(self.db, self.company_id, autocommit=False)  # uma transação só
+        now = datetime.now(timezone.utc)
+        for ts in sorted(with_tz(t, self.rules.tz) for t in data.ts):
+            label = f"{to_local(ts, self.rules.tz):%d/%m/%Y %H:%M}"
+            if ts > now:
+                raise BadRequest(f"{label} está no futuro")
+            if self.punches.near(data.employee_id, ts, MIN_PUNCH_INTERVAL):
+                raise Conflict(f"{label} já tem batida (ou outra a menos de 1 minuto)")
+            kind = batch._next_type(data.employee_id, ts)
+            batch.add_manual(ManualPunchCreate(employee_id=data.employee_id, ts=ts, type=kind, note=data.note), user)
+        self._done()
+        return len(data.ts)
 
     def update(self, punch_id: int, data: PunchUpdate, user: str) -> None:
         """Corrige horário/tipo; o original do relógio fica guardado e a batida passa a contar como manual (*)."""
