@@ -1,5 +1,5 @@
 import secrets
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import delete, select, text, update
 from sqlalchemy.exc import IntegrityError
@@ -118,10 +118,17 @@ class EmployeeService:
 
         if data.name is not None:
             employee.name = data.name
-        if data.hired_on is not None:
+        # Admissão e desligamento definem os dias com jornada: os que mudam não podem estar num mês fechado
+        if data.hired_on is not None and data.hired_on != employee.hired_on:
+            first, last = sorted((employee.hired_on, data.hired_on))
+            ensure_months_open(self.db, self.company_id, first, "a admissão", employee.id, last - timedelta(days=1))
             employee.hired_on = data.hired_on
-        if "terminated_on" in data.model_fields_set:
-            employee.terminated_on = data.terminated_on
+        if "terminated_on" in data.model_fields_set and data.terminated_on != employee.terminated_on:
+            old, new = employee.terminated_on, data.terminated_on
+            first = min(d for d in (old, new) if d) + timedelta(days=1)
+            last = max(old, new) if old and new else None  # sem desligamento: vale daí em diante
+            ensure_months_open(self.db, self.company_id, first, "o desligamento", employee.id, last)
+            employee.terminated_on = new
         if employee.terminated_on and employee.terminated_on < employee.hired_on:
             raise BadRequest("O desligamento não pode ser antes da admissão")
         if "control_start" in data.model_fields_set and data.control_start != employee.control_start:

@@ -68,6 +68,23 @@ def test_mes_fechado_trava_inicio_e_saldo(superadmin):
     assert client.patch(f"/api/admin/employees/{emp}", json=body, headers=ORIGIN).status_code == 400
 
 
+def test_mes_fechado_trava_admissao_e_desligamento(superadmin):
+    company, adm = new_company(superadmin, "Contrato Fechado")
+    client = login(adm)
+    emp = add_employee(client, "Lia", "919191", hired_on="2026-01-05")
+    url = f"/api/admin/employees/{emp}"
+    assert client.post("/api/admin/closures", json={"month": "2026-02", "employee_id": emp}, headers=ORIGIN).status_code == 200
+    # Desligar no meio de fevereiro ou admitir em fevereiro mudaria os dias com jornada do mês fechado
+    for body in ({"terminated_on": "2026-02-10"}, {"hired_on": "2026-02-02"}):
+        response = client.patch(url, json=body, headers=ORIGIN)
+        assert response.status_code == 400 and "02/2026" in response.json()["error"], response.text
+    # O painel manda as datas em toda edição: as mesmas datas não travam, nem mudanças só depois do mês fechado
+    same = {"name": "Lia Souza", "hired_on": "2026-01-05", "terminated_on": None}
+    assert client.patch(url, json=same, headers=ORIGIN).status_code == 200
+    assert client.patch(url, json={"terminated_on": "2026-03-20"}, headers=ORIGIN).status_code == 200
+    assert client.patch(url, json={"terminated_on": None}, headers=ORIGIN).status_code == 200
+
+
 def test_escala_12x36_pela_api(superadmin):
     company, adm = new_company(superadmin, "Escala Api")
     client = login(adm)
