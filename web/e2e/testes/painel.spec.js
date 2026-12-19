@@ -64,6 +64,18 @@ test.describe('admin da empresa', () => {
     await expect(page.locator('#loteTexto')).toHaveValue('');
   });
 
+  test('lançamento avulso alterna entrada e saída', async ({ page, erros }, info) => {
+    test.skip(info.project.name !== 'computador', 'a batida só pode ser lançada uma vez');
+    await page.goto('/admin#espelho');
+    await page.selectOption('#repEmp', { label: d.FUNCIONARIO });
+    await page.fill('#manTs', '2026-04-01T08:00');
+    await page.fill('#manNote', 'Esqueceu de bater');
+    await expect(page.locator('#manType')).toHaveValue('entrada');
+    await page.click('#manSubmit');
+    await expect(page.locator('#toast')).toHaveText('Batida lançada');
+    await expect(page.locator('#manType')).toHaveValue('saida');
+  });
+
   test('aprova a solicitação feita pelo app', async ({ page, erros }, info) => {
     test.skip(info.project.name !== 'computador', 'há uma solicitação só');
     await page.goto('/admin#inicio');

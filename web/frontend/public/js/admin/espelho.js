@@ -307,6 +307,8 @@ $('manual').addEventListener('submit', async (e) => {
     } else {
       await api('/punches', { method: 'POST', body: JSON.stringify({ employee_id: $('repEmp').value, ...fields }) });
       $('manNote').value = '';
+      // Quem lança um dia batida por batida alterna entrada e saída: o próximo já vem no tipo oposto
+      $('manType').value = fields.type === 'entrada' ? 'saida' : 'entrada';
       toast('Batida lançada');
     }
     loadReport();
