@@ -64,7 +64,7 @@ test.describe('admin da empresa', () => {
     await expect(page.locator('#loteTexto')).toHaveValue('');
   });
 
-  test('lançamento avulso alterna entrada e saída', async ({ page, erros }, info) => {
+  test('lançamento avulso alterna entrada e saída no mesmo funcionário', async ({ page, erros }, info) => {
     test.skip(info.project.name !== 'computador', 'a batida só pode ser lançada uma vez');
     await page.goto('/admin#espelho');
     await page.selectOption('#repEmp', { label: d.FUNCIONARIO });
@@ -74,6 +74,9 @@ test.describe('admin da empresa', () => {
     await page.click('#manSubmit');
     await expect(page.locator('#toast')).toHaveText('Batida lançada');
     await expect(page.locator('#manType')).toHaveValue('saida');
+    // Outro funcionário começa de novo em Entrada
+    await page.selectOption('#repEmp', { label: 'João Pereira' });
+    await expect(page.locator('#manType')).toHaveValue('entrada');
   });
 
   test('aprova a solicitação feita pelo app', async ({ page, erros }, info) => {

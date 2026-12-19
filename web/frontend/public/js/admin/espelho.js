@@ -282,6 +282,7 @@ export function cancelEdit() {
   $('manTitle').textContent = 'Lançamento manual';
   $('manHint').textContent = 'Para registrar uma batida esquecida. O motivo é obrigatório e fica no histórico.';
   $('manNote').value = '';
+  $('manType').value = 'entrada'; // a alternância vale só para o mesmo funcionário e mês
   $('manSubmit').textContent = 'Lançar';
   $('manCancel').hidden = true;
   $('manError').textContent = '';
